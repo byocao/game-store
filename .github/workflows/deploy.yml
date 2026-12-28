@@ -15,8 +15,9 @@ permissions:
   pages: write
   id-token: write
 
+# Pull requests get a group of their own: only one run can wait in a group, so they would cancel the daily one.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
   cancel-in-progress: false
 
 jobs:
