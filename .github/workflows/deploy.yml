@@ -5,7 +5,9 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '17 3 * * *' # daily, so prices and sales stay current
+    # daily, so prices and sales stay current; Monday's run also commits the catalog (see `save`)
+    - cron: '17 3 * * 0,2-6'
+    - cron: '17 3 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -22,9 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -43,9 +45,41 @@ jobs:
         run: cp dist/index.html dist/404.html
 
       - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalog
+          path: public/data/catalog.json
+          retention-days: 7
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  # Once a week the fresh catalog goes into the repository: it is what a build falls back on when Steam is down,
+  # and GitHub stops a public repository's schedule after 60 days without a commit.
+  save:
+    name: Commit the catalog
+    if: github.event.schedule == '17 3 * * 1' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: catalog
+          path: public/data
+      - name: Commit if it changed
+        run: |
+          git diff --quiet -- public/data/catalog.json && { echo "Steam gave nothing new."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/catalog.json
+          git commit -m "Refresh the Steam catalog ($(date -u +%F))"
+          git push
 
   deploy:
     if: github.event_name != 'pull_request'
@@ -56,4 +90,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

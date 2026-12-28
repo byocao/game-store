@@ -5,6 +5,9 @@ requirements for around a hundred games. It's rebuilt every morning, so the pric
 
 **[Open the live store](https://byocao.github.io/game-store/)**
 
+[![Build and deploy](https://github.com/byocao/game-store/actions/workflows/deploy.yml/badge.svg)](https://github.com/byocao/game-store/actions/workflows/deploy.yml)
+![When the prices were read](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fbyocao.github.io%2Fgame-store%2Fdata%2Fcatalog.json&query=%24.generatedAt&label=prices%20from&color=1b2838)
+
 ![Game Store home page](docs/home.png)
 
 ## What you can do
@@ -26,7 +29,7 @@ GitHub Actions (daily) ──> scripts/fetch-steam.mjs ──> public/data/catal
 
 The browser never talks to Steam. Steam's store API has no CORS headers and a rate limit, so a scheduled
 workflow fetches the data once a day, writes it to a JSON file and publishes a static build. If Steam can't be
-reached, the workflow deploys the last catalog committed to the repo.
+reached, the workflow deploys the last catalog committed to the repo, which Monday's run brings up to date.
 
 - **Frontend:** React 19, TypeScript, React Router, plain CSS. No UI framework
 - **Build:** Vite, served from GitHub Pages
